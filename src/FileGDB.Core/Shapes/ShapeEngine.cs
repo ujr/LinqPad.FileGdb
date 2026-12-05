@@ -320,62 +320,6 @@ public class ShapeEngine : IShapeEngine
 		throw new NotSupportedException($"Unknown shape type: {shape.GetType().Name}");
 	}
 
-	private static IEnumerable<Segment> GetSegments(PolylineShape polyline)
-	{
-		foreach (var part in polyline.Parts)
-		{
-			var curves = part.Curves;
-			int curveIndex = 0;
-			var vertices = part.CoordsXY;
-			int count = vertices.Count;
-			if (count <= 0) continue; // empty part
-
-			var p1 = vertices[0];
-
-			for (int i = 1; i < count; i++)
-			{
-				var p0 = p1;
-				p1 = vertices[i];
-
-				if (curves is not null &&
-				    curveIndex < curves.Count &&
-				    curves[curveIndex].SegmentIndex == i - 1)
-				{
-					var modifier = curves[curveIndex++];
-					yield return new Segment(p0, p1, modifier);
-				}
-				else
-				{
-					yield return new Segment(p0, p1);
-				}
-			}
-		}
-	}
-
-	private class Segment
-	{
-		private XY StartXY { get; }
-		private XY EndXY { get; }
-		private SegmentModifier? Modifier { get; }
-		
-		public Segment(XY start, XY end, SegmentModifier? modifier = null)
-		{
-			StartXY = start;
-			EndXY = end;
-			Modifier = modifier;
-		}
-
-		public XY GetCentroid()
-		{
-			return Modifier?.GetCentroid(StartXY, EndXY) ?? 0.5 * (StartXY + EndXY);
-		}
-
-		public double GetLength()
-		{
-			return Modifier?.GetLength(StartXY, EndXY) ?? XY.Distance(StartXY, EndXY);
-		}
-	}
-
 	#endregion
 
 	#region Bounding Box
@@ -442,10 +386,19 @@ public class ShapeEngine : IShapeEngine
 		{
 			if (multipart.IsEmpty) return false;
 
-			// TODO iterate segments and consider extrema of curved segments!
-			foreach (var xy in multipart.CoordsXY)
+			if (multipart.NumCurves > 0)
 			{
-				bbox.Add(xy.X, xy.Y);
+				foreach (var segment in GetSegments(multipart))
+				{
+					segment.AddBoundingBox(bbox);
+				}
+			}
+			else
+			{
+				foreach (var xy in multipart.CoordsXY)
+				{
+					bbox.Add(xy.X, xy.Y);
+				}
 			}
 
 			AddZs(multipart, bbox);
@@ -481,6 +434,101 @@ public class ShapeEngine : IShapeEngine
 		}
 
 		return mean;
+	}
+
+	private static IEnumerable<MultipartShape> GetParts(MultipartShape shape)
+	{
+		if (shape is PolylineShape polyline)
+			return polyline.Parts;
+		if (shape is PolygonShape polygon)
+			return polygon.Parts;
+		return Enumerable.Empty<MultipartShape>();
+	}
+
+	private static IEnumerable<Segment> GetSegments(MultipartShape multipart)
+	{
+		foreach (var part in GetParts(multipart))
+		{
+			var curves = part.Curves;
+			int curveIndex = 0;
+			var vertices = part.CoordsXY;
+			int count = vertices.Count;
+			if (count <= 0) continue; // empty part
+
+			var p1 = vertices[0];
+
+			for (int i = 1; i < count; i++)
+			{
+				var p0 = p1;
+				p1 = vertices[i];
+
+				if (curves is not null &&
+				    curveIndex < curves.Count &&
+				    curves[curveIndex].SegmentIndex == i - 1)
+				{
+					var modifier = curves[curveIndex++];
+					yield return new Segment(p0, p1, modifier);
+				}
+				else
+				{
+					yield return new Segment(p0, p1);
+				}
+			}
+		}
+	}
+
+	private class Segment
+	{
+		private XY StartXY { get; }
+		private XY EndXY { get; }
+		private SegmentModifier? Modifier { get; }
+
+		public Segment(XY start, XY end, SegmentModifier? modifier = null)
+		{
+			StartXY = start;
+			EndXY = end;
+			Modifier = modifier;
+		}
+
+		public XY GetCentroid()
+		{
+			if (Modifier is not null)
+			{
+				return Modifier.GetCentroid(StartXY, EndXY);
+			}
+
+			// No modifier means straight line:
+			return 0.5 * (StartXY + EndXY);
+
+		}
+
+		public void AddBoundingBox(BoundingBox bbox)
+		{
+			if (bbox is null)
+				throw new ArgumentNullException(nameof(bbox));
+
+			if (Modifier is not null)
+			{
+				Modifier.AddBoundingBox(StartXY, EndXY, bbox);
+			}
+			else
+			{
+				// No modifier means straight line:
+				bbox.Add(StartXY.X, StartXY.Y);
+				bbox.Add(EndXY.X, EndXY.Y);
+			}
+		}
+
+		public double GetLength()
+		{
+			if (Modifier is not null)
+			{
+				return Modifier.GetLength(StartXY, EndXY);
+			}
+
+			// No modifier means straight line:
+			return XY.Distance(StartXY, EndXY);
+		}
 	}
 
 	private class ImmutableList<T> : IList<T>, IReadOnlyList<T>

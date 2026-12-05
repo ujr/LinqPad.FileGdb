@@ -1,3 +1,4 @@
+using System;
 using FileGDB.Core.Geometry;
 
 namespace FileGDB.Core.Shapes;
@@ -25,18 +26,29 @@ public class CubicBezierModifier : SegmentModifier
 		return 4 + 4 + 4 * 8; // index, type, 4 doubles
 	}
 
-	public override double GetLength(XY startPoint, XY endPoint)
+	public override double GetLength(XY startXY, XY endXY)
 	{
 		var p1 = new XY(ControlPoint1X, ControlPoint1Y);
 		var p2 = new XY(ControlPoint2X, ControlPoint2Y);
-		return CubicBezier.ArcLength(startPoint, p1, p2, endPoint);
+		return CubicBezier.ArcLength(startXY, p1, p2, endXY);
 	}
 
-	public override XY GetCentroid(XY startPoint, XY endPoint)
+	public override XY GetCentroid(XY startXY, XY endXY)
 	{
 		var p1 = new XY(ControlPoint1X, ControlPoint1Y);
 		var p2 = new XY(ControlPoint2X, ControlPoint2Y);
-		return CubicBezier.Centroid(startPoint, p1, p2, endPoint);
+		return CubicBezier.Centroid(startXY, p1, p2, endXY);
+	}
+
+	public override void AddBoundingBox(XY startXY, XY endXY, BoundingBox box)
+	{
+		if (box is null)
+			throw new ArgumentNullException(nameof(box));
+
+		var cp1 = new XY(ControlPoint1X, ControlPoint1Y);
+		var cp2 = new XY(ControlPoint2X, ControlPoint2Y);
+		var bbox = CubicBezier.BoundingBox(startXY, cp1, cp2, endXY);
+		box.Add(bbox);
 	}
 
 	protected override int WriteShapeBufferCore(byte[] bytes, int offset)

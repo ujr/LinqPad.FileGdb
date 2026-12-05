@@ -30,12 +30,17 @@ public class EllipticArcModifier : SegmentModifier
 		return 4 + 4 + 5 * 8 + 4; // index, type, 5 doubles, flags
 	}
 
-	public override double GetLength(XY startPoint, XY endPoint)
+	public override double GetLength(XY startXY, XY endXY)
 	{
 		throw new NotImplementedException();
 	}
 
-	public override XY GetCentroid(XY startPoint, XY endPoint)
+	public override XY GetCentroid(XY startXY, XY endXY)
+	{
+		throw new NotImplementedException();
+	}
+
+	public override void AddBoundingBox(XY startXY, XY endXY, BoundingBox box)
 	{
 		throw new NotImplementedException();
 	}

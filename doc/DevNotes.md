@@ -67,16 +67,35 @@ below (source in [Diagram.drawio](./Diagram.drawio)):
 
 ![Shape class hierarchy](./DiagramShapes.png)
 
+### Non-linear segment representation
+
+...in the Esri world: see Pro SDK's *ProConcepts Geometry* document.
+In JSON it's a compact to-point plus modifier information:
+
+- circular arc: defined by end point and an interior point:  
+  `{"c": [[x, y, <z>, <m>], [interior_x, interior_y]]}`
+- elliptic arc: defined by: end point, center point,
+  minor flag (1 if arc is minor, 0 if arc is major),
+  clockwise flag (1 if arc is clockwise, 0 if counterclockwise),
+  rotation (major axis angle, ccw in radians),
+  axis (length of semi-major axis),
+  ratio (of minor axis to major axis):  
+  `{"a": [[x, y, <z>, <m>], [center_x, center_y], minor, clockwise, rotation, axis, ratio]}`
+- circular arc (old format): elliptic arc excluding rotation, axis, ratio:  
+  `{"a": [[x, y, <z>, <m>], [center_x, center_y], minor, clockwise]}`
+- Bézier curve: defined by end point and two control points:  
+  `{"b": [[x, y, <z>, <m>], [x,y], [x,y]]}`
+
 ## Basic Geometry Operations
 
 Assuming only linear segments and polygons without self-intersections:
 
-Op.     |Empty|Point $p$|Multipoint $m$| Polyline    | Polygon
---------|:---:|:-------:|:------------:|:-----------:|:-------:
-Length  |  0  |    0    | 0            |sum(len(seg))|sum(len(seg))
-Area    |  0  |    0    | 0            | 0           | (1)
-Centroid|empty|   $p$   |mean($p\in m$)| (2)         | (3)
-Boundary|empty|  empty  |empty         |endpoints (4)| (5)
+|Op.     |Empty|Point $p$|Multipoint $m$| Polyline    | Polygon     |
+|--------|:---:|:-------:|:------------:|:-----------:|:-----------:|
+|Length  |  0  |    0    | 0            |sum(len(seg))|sum(len(seg))|
+|Area    |  0  |    0    | 0            | 0           | (1)         |
+|Centroid|empty|   $p$   |mean($p\in m$)| (2)         | (3)         |
+|Boundary|empty|  empty  |empty         |endpoints (4)| (5)         |
 
 (1) Area of a simple polygon: use the “shoelace formula”, that is:  
 $A={1\over2}\sum(x_i y_{i+1} - x_{i+1} y_i)$
@@ -135,12 +154,12 @@ Area computation algorithm assumes rings are properly oriented.
 Unfortunately, different systems use different conventions for
 ring orientation (cw=clockwise, ccw=counterclockwise):
 
-Convention|outer ring|inner ring
-----------|:--------:|:--------:
-OGC Simple Features|ccw|cw
-Esri Shapefile|cw|ccw
-Esri ArcGIS|cw|ccw
-GeoJSON (RFC 7946)|ccw|cw
+|Convention|outer ring|inner ring|
+|----------|:--------:|:--------:|
+|OGC Simple Features|ccw|cw|
+|Esri Shapefile|cw|ccw|
+|Esri ArcGIS|cw|ccw|
+|GeoJSON (RFC 7946)|ccw|cw|
 
 References
 

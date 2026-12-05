@@ -245,13 +245,13 @@ public class ShapeEngineTest
 	{
 		Collect([], out var xys0, out var parts0);
 		Assert.Empty(xys0);
-		Assert.Equal(1, parts0.Count);
+		Assert.Single(parts0);
 		Assert.Equal(0, parts0[0]); // one empty part
 
 		Collect([1, 2], out var xys1, out var parts1);
-		Assert.Equal(1, xys1.Count);
+		Assert.Single(xys1);
 		Assert.Equal(new XY(1,2), xys1[0]);
-		Assert.Equal(1, parts1.Count);
+		Assert.Single(parts1);
 		Assert.Equal(1, parts1[0]);
 
 		Collect([1, 2, 3, 4, NewPart, 5, 6, 7, 8], out var xys2, out var parts2);
@@ -283,17 +283,17 @@ public class ShapeEngineTest
 		Collect([], out var xys0, out var curves0, out var parts0);
 		Assert.Empty(xys0);
 		Assert.Empty(curves0);
-		Assert.Equal(1, parts0.Count);
+		Assert.Single(parts0);
 		Assert.Equal(0, parts0[0]); // one empty part
 
 		// one part: (1,2)--(3,4)..(5,6,7,8)..(9,0)
 		Collect([1,2,Pt(3,4),Bez(5,6,7,8),9,0], out var xys1, out var curves1, out var parts1);
 		Assert.Equal(3, xys1.Count);
 		Assert.Equal(new XY(1,2), xys1[0]);
-		Assert.Equal(1, curves1.Count);
+		Assert.Single(curves1);
 		Assert.Equal(1, curves1[0].SegmentIndex);
 		Assert.IsType<CubicBezierModifier>(curves1[0]);
-		Assert.Equal(1, parts1.Count);
+		Assert.Single(parts1);
 		Assert.Equal(3, parts1[0]);
 
 		Collect([Pt(1,1),Pt(2,2),null,double.NaN,Pt(3,3),Bez(4,4,5,5),Pt(6,6),Bez(7,7,8,8),Pt(9,9)], out var xys2, out var curves2, out var parts2);

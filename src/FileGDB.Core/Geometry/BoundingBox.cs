@@ -123,6 +123,14 @@ public class BoundingBox
 		}
 	}
 
+	public void Add(BoundingBox? box)
+	{
+		if (box is null) return;
+		if (box.IsEmpty) return;
+		Add(box.XMin, box.YMin);
+		Add(box.XMax, box.YMax);
+	}
+
 	public void AddZ(double z)
 	{
 		// Notice that if z is NaN, then ZMin and ZMax remain untouched:

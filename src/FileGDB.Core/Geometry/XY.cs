@@ -47,6 +47,11 @@ public readonly struct XY : IEquatable<XY>
 		return new XY(a.X - b.X, a.Y - b.Y);
 	}
 
+	public static XY operator -(XY pair)
+	{
+		return new XY(-pair.X, -pair.Y);
+	}
+
 	public static XY operator *(XY pair, double s)
 	{
 		return new XY(s * pair.X, s * pair.Y);

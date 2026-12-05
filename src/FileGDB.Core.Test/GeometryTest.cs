@@ -86,65 +86,6 @@ public class GeometryTest
 		Assert.Equal(18.0, GeometryUtils.SignedArea2(list, 4, 5));
 	}
 
-	[Fact]
-	public void CanCircumcircle()
-	{
-		// Data and expected results from
-		// https://math.stackexchange.com/questions/213658/get-the-equation-of-a-circle-when-given-3-points
-
-		var a = new XY(1, 1);
-		var b = new XY(2, 4);
-		var c = new XY(5, 3);
-		// Circumference: radius=sqrt(5), center=(3,2)
-
-		const int precision = 9; // decimal places
-
-		Assert.Equal(Math.Sqrt(5), GeometryUtils.CircumcircleRadius(a, b, c), precision);
-
-		var r = GeometryUtils.Circumcircle(a, b, c, out var center);
-		Assert.Equal(Math.Sqrt(5), r, precision);
-		Assert.Equal(3.0, center.X, precision);
-		Assert.Equal(2.0, center.Y, precision);
-
-#pragma warning disable CS0618 // Type or member is obsolete
-		r = GeometryUtils.CircumcircleOld(a, b, c, out center);
-#pragma warning restore CS0618 // Type or member is obsolete
-		Assert.Equal(Math.Sqrt(5), r, precision);
-		Assert.Equal(3.0, center.X, precision);
-		Assert.Equal(2.0, center.Y, precision);
-
-		// Collinear points (circumcircle does not exist):
-		r = GeometryUtils.Circumcircle(new XY(1, 1), new XY(2, 2), new XY(4, 4), out center);
-		Assert.True(double.IsInfinity(r) && center.IsEmpty);
-
-		// All three points the same (circumcircle does not exist):
-		r = GeometryUtils.Circumcircle(a, a, a, out center);
-		Assert.True(double.IsInfinity(r) && center.IsEmpty);
-
-		// TODO different quadrants
-	}
-
-	[Fact]
-	public void CanCentralAngle()
-	{
-		var a = new XY(2, 1);
-		var b = new XY(1, 2);
-		var o = new XY(0, 0);
-
-		const int precision = 4; // decimal places
-
-		Assert.Equal(0.6435, GeometryUtils.CentralAngle(a, o, b), precision);
-		Assert.Equal(5.6397, GeometryUtils.CentralAngle(a, o, b, true), precision);
-		Assert.Equal(5.6397, GeometryUtils.CentralAngle(b, o, a), precision);
-		Assert.Equal(0.6435, GeometryUtils.CentralAngle(b, o, a, true), precision);
-
-
-		Assert.Equal(0.0, GeometryUtils.CentralAngle(a, o, a), 9);
-		Assert.Equal(2 * Math.PI, GeometryUtils.CentralAngle(a, o, a, true), 9);
-
-		// TODO much more: different quadrants, degenerate cases
-	}
-
 	private static IReadOnlyList<XY> Coords(params XY[] points)
 	{
 		return points;

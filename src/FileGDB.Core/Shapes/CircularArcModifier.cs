@@ -35,6 +35,48 @@ public class CircularArcModifier : SegmentModifier
 	// projecting to another spatial reference and back again; point arcs still
 	// replace the center point with SA and CA
 
+	/// <summary>
+	/// Given the segment's start and end points, compute the arc's
+	/// standard parameters: center, radius, start, and sweep angle.
+	/// Angles are in radians, measuring ccw, <paramref name="startAngle"/>
+	/// is from positive X axis.
+	/// </summary>
+	private void GetParameters(
+		XY startXY, XY endXY, out XY centerXY, out double radius, out double startAngle, out double sweepAngle, out XY interiorXY)
+	{
+		bool wantCW = !IsCCW;
+
+		if (DefinedIP)
+		{
+			if (IsLine && startXY != endXY)
+			{
+				// startAngle = centralAngle = endAngle = 0.0
+				// centerXY, radius = 0.5*(startXY+endXY), 1.0 (?)
+				// isMinor = true
+				centerXY = (startXY + endXY) / 2.0; // unsure, rather empty?
+				radius = 1.0; // unsure, rather +inf?
+				startAngle = 0.0;
+				sweepAngle = 0.0;
+				interiorXY = (startXY + endXY) / 2.0;
+			}
+			else
+			{
+				interiorXY = new XY(D1, D2);
+				radius = GetCircleFromInteriorPoint(startXY, interiorXY, endXY, out centerXY);
+				startAngle = (startXY - centerXY).Angle;
+				sweepAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
+			}
+		}
+		else
+		{
+			centerXY = new XY(D1, D2);
+			radius = GetRadius(startXY, centerXY, endXY);
+			startAngle = (startXY - centerXY).Angle;
+			sweepAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
+			interiorXY = GetMidpoint(startXY, centerXY, endXY, wantCW);
+		}
+	}
+
 	public override double GetLength(XY startXY, XY endXY)
 	{
 		if (IsEmpty)
@@ -71,41 +113,53 @@ public class CircularArcModifier : SegmentModifier
 			return Math.Sqrt(dx * dx + dy * dy);
 		}
 
-		XY centerXY;
-		double radius;
-		double centralAngle;
-		bool wantCW = !IsCCW;
+		GetParameters(startXY, endXY, out _, out var radius, out _, out var sweepAngle, out _);
+		return Math.Abs(radius * sweepAngle);
 
-		if (DefinedIP)
-		{
-			if (isLine)
-			{
-				// startAngle = centralAngle = endAngle = 0.0
-				// centerXY, radius = 0.5*(startXY+endXY), 1.0 (?)
-				// isMinor = true
-				centralAngle = 0.0;
-				radius = 1.0; // unsure
-			}
-			else
-			{
-				var interiorXY = new XY(D1, D2);
-				radius = GetCircleFromInteriorPoint(startXY, interiorXY, endXY, out centerXY);
-				centralAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
-			}
-		}
-		else
-		{
-			centerXY = new XY(D1, D2);
-			radius = GetRadius(startXY, centerXY, endXY);
-			centralAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
-		}
-
-		return Math.Abs(radius * centralAngle);
+		//XY centerXY;
+		//double radius;
+		//double centralAngle;
+		//bool wantCW = !IsCCW;
+		//
+		//if (DefinedIP)
+		//{
+		//	if (isLine)
+		//	{
+		//		// startAngle = centralAngle = endAngle = 0.0
+		//		// centerXY, radius = 0.5*(startXY+endXY), 1.0 (?)
+		//		// isMinor = true
+		//		centralAngle = 0.0;
+		//		radius = 1.0; // unsure
+		//	}
+		//	else
+		//	{
+		//		var interiorXY = new XY(D1, D2);
+		//		radius = GetCircleFromInteriorPoint(startXY, interiorXY, endXY, out centerXY);
+		//		centralAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
+		//	}
+		//}
+		//else
+		//{
+		//	centerXY = new XY(D1, D2);
+		//	radius = GetRadius(startXY, centerXY, endXY);
+		//	centralAngle = CentralAngle(startXY, centerXY, endXY, wantCW);
+		//}
+		//
+		//return Math.Abs(radius * centralAngle);
 	}
 
-	public override XY GetCentroid(XY startPoint, XY endPoint)
+	public override XY GetCentroid(XY startXY, XY endXY)
 	{
-		throw new NotImplementedException();
+		GetParameters(startXY, endXY, out var centerXY, out var radius, out var startAngle, out var sweepAngle, out _);
+		return CircularArc.Centroid(centerXY, radius, startAngle, sweepAngle);
+	}
+
+	public override void AddBoundingBox(XY startXY, XY endXY, BoundingBox box)
+	{
+		if (box is null) throw new ArgumentNullException(nameof(box));
+		GetParameters(startXY, endXY, out _, out _, out _, out _, out var midXY);
+		var bbox = CircularArc.BoundingBox(startXY, midXY, endXY);
+		box.Add(bbox);
 	}
 
 	private static double GetRadius(XY start, XY center, XY end)
@@ -123,7 +177,27 @@ public class CircularArcModifier : SegmentModifier
 			return GetRadius(start, center, end);
 		}
 
-		return GeometryUtils.Circumcircle(start, interior, end, out center);
+		return CircularArc.Circumcircle(start, interior, end, out center);
+	}
+
+	private static XY GetMidpoint(XY start, XY center, XY end, bool clockwise = false)
+	{
+		var s = start - center;
+		var e = end - center;
+		var rs = Math.Sqrt(s.X * s.X + s.Y * s.Y);
+		var re = Math.Sqrt(e.X * e.X + e.Y * e.Y);
+		// take average (but should be the same within tolerance):
+		var r = (rs + re) / 2.0;
+		// azimuths of start and end relative to center:
+		var aStart = Math.Atan2(s.Y, s.X);
+		var aEnd = Math.Atan2(e.Y, e.X);
+		var sweep = clockwise ? aStart - aEnd : aEnd - aStart;
+		const double twoPi = 2.0 * Math.PI;
+		sweep %= twoPi;
+		var half = sweep / 2;
+		var aMid = clockwise ? aStart - half : aStart + half;
+		var m = new XY(Math.Cos(aMid), Math.Sin(aMid));
+		return center + r * m;
 	}
 
 	private static double CentralAngle(XY start, XY center, XY end, bool wantCW)
@@ -134,7 +208,7 @@ public class CircularArcModifier : SegmentModifier
 			return wantCW ? -2.0 * Math.PI : 2.0 * Math.PI;
 		}
 
-		return GeometryUtils.CentralAngle(start, center, end, wantCW);
+		return CircularArc.CentralAngle(start, center, end, wantCW);
 	}
 
 	protected override int WriteShapeBufferCore(byte[] bytes, int offset)

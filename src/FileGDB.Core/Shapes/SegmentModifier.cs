@@ -1,4 +1,3 @@
-using System;
 using FileGDB.Core.Geometry;
 
 namespace FileGDB.Core.Shapes;
@@ -20,14 +19,11 @@ public abstract class SegmentModifier
 		return copy;
 	}
 
-	public virtual double GetLength(XY startPoint, XY endPoint)
-	{
-		var dx = startPoint.X - endPoint.X;
-		var dy = startPoint.Y - endPoint.Y;
-		return Math.Sqrt(dx * dx + dy * dy);
-	}
+	public abstract double GetLength(XY startXY, XY endXY);
 
-	public abstract XY GetCentroid(XY startPoint, XY endPoint);
+	public abstract XY GetCentroid(XY startXY, XY endXY);
+
+	public abstract void AddBoundingBox(XY startXY, XY endXY, BoundingBox box);
 
 	public abstract int GetShapeBufferSize();
 
