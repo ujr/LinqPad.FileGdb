@@ -5,8 +5,6 @@ namespace FileGDB.Core;
 public class Envelope : BoundingBox
 {
 	public bool HasZ { get; set; }
-	public double ZMin { get; set; }
-	public double ZMax { get; set; }
 
 	public bool HasM { get; set; }
 	public double MMin { get; set; }

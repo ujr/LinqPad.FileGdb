@@ -117,6 +117,9 @@ internal class SchemaBuilder : IDisposable
 
 		var generator = new DataContextSourceBuilder(nameSpace, typeName);
 		var source = generator.Build(_gdb);
+		// Since .NET 7 warning SYSLIB0044 that CodeBase is obsolete,
+		// but with LINQPad this is the only way to get a valid output
+		// path for the assembly to build and should be reliable:
 		var outputFile = assemblyToBuild.CodeBase ??
 		                 throw new Exception($"No CodeBase on {nameof(assemblyToBuild)}");
 
