@@ -26,6 +26,30 @@ public class CubicBezierModifier : SegmentModifier
 		return 4 + 4 + 4 * 8; // index, type, 4 doubles
 	}
 
+	public override XY GetPoint(XY startXY, XY endXY, double distance, bool asRatio)
+	{
+		if (startXY.IsEmpty || endXY.IsEmpty)
+		{
+			return new XY(double.NaN, double.NaN);
+		}
+
+		var p1 = new XY(ControlPoint1X, ControlPoint1Y);
+		var p2 = new XY(ControlPoint2X, ControlPoint2Y);
+
+		var length = CubicBezier.ArcLength(startXY, p1, p2, endXY);
+
+		if (asRatio)
+		{
+			distance *= length;
+		}
+
+		distance = Math.Clamp(distance, 0.0, length);
+
+		var t = CubicBezier.ArcTime(startXY, p1, p2, endXY, distance);
+
+		return CubicBezier.Compute(startXY, p1, p2, endXY, t);
+	}
+
 	public override double GetLength(XY startXY, XY endXY)
 	{
 		var p1 = new XY(ControlPoint1X, ControlPoint1Y);

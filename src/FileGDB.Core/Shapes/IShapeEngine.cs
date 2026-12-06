@@ -36,4 +36,7 @@ public interface IShapeEngine
 	PolylineShape GetBoundary(BoxShape box);
 	PolylineShape GetBoundary(PolygonShape polygon);
 	MultipointShape GetBoundary(PolylineShape polyline);
+
+	PointShape GetPoint(PolylineShape polyline, double distanceAlong, bool asRatio);
+	bool QueryPoint(PolylineShape polyline, double distanceAlong, bool asRatio, out XY point);
 }

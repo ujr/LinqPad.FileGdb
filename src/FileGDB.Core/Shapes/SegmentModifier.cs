@@ -19,6 +19,8 @@ public abstract class SegmentModifier
 		return copy;
 	}
 
+	public abstract XY GetPoint(XY startXY, XY endXY, double distance, bool asRatio);
+
 	public abstract double GetLength(XY startXY, XY endXY);
 
 	public abstract XY GetCentroid(XY startXY, XY endXY);

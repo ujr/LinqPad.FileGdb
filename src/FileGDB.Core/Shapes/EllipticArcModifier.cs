@@ -30,6 +30,11 @@ public class EllipticArcModifier : SegmentModifier
 		return 4 + 4 + 5 * 8 + 4; // index, type, 5 doubles, flags
 	}
 
+	public override XY GetPoint(XY startXY, XY endXY, double distance, bool asRatio)
+	{
+		throw new NotImplementedException();
+	}
+
 	public override double GetLength(XY startXY, XY endXY)
 	{
 		throw new NotImplementedException();

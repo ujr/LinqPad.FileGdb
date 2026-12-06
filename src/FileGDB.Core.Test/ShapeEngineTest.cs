@@ -81,6 +81,72 @@ public class ShapeEngineTest
 	}
 
 	[Fact]
+	public void CanQueryPoint()
+	{
+		bool b0 = Engine.QueryPoint(null!, 0.5, true, out var p0);
+		Assert.False(b0);
+		Assert.True(double.IsNaN(p0.X));
+		Assert.True(double.IsNaN(p0.Y));
+
+		var l1 = Polyline();
+		bool b1 = Engine.QueryPoint(l1, 0.5, true, out var p1);
+		Assert.False(b1);
+		Assert.True(double.IsNaN(p1.X));
+		Assert.True(double.IsNaN(p1.Y));
+
+		var l2 = Polyline(0, 0, 1, 1, 2, 0);
+		bool b2 = Engine.QueryPoint(l2, 0.75, true, out var p2);
+		Assert.True(b2);
+		Assert.Equal(1.5, p2.X, 10);
+		Assert.Equal(0.5, p2.Y, 10);
+		// distance before/after polyline
+		b2 = Engine.QueryPoint(l2, -0.1, true, out p2);
+		Assert.False(b2);
+		Assert.Equal(l2.CoordsXY.First(), p2);
+		b2 = Engine.QueryPoint(l2, -0.1, false, out p2);
+		Assert.False(b2);
+		Assert.Equal(l2.CoordsXY.First(), p2);
+		b2 = Engine.QueryPoint(l2, 1.1, true, out p2);
+		Assert.False(b2);
+		Assert.Equal(l2.CoordsXY.Last(), p2);
+		b2 = Engine.QueryPoint(l2, 3.0, false, out p2);
+		Assert.False(b2);
+		Assert.Equal(l2.CoordsXY.Last(), p2);
+
+		// Polyline consisting of one Bezier segment
+		var l3 = Polyline(Pt(0, 0), Bez(1, 2, 3, 3), Pt(4, 0));
+		bool b3 = Engine.QueryPoint(l3, 0.5, true, out var p3);
+		Assert.True(b3);
+		Assert.Equal(2.07954622, p3.X, 5);
+		Assert.Equal(1.88589876, p3.Y, 5);
+		var s3 = Engine.GetPoint(l3, 0.5, true);
+		Assert.NotNull(s3);
+		Assert.Equal(p3.X, s3.X);
+		Assert.Equal(p3.Y, s3.Y);
+
+		// Polyline with Bezier segment in 2nd part
+		var l4 = Polyline(Pt(0, -1), Pt(0, +1), null, Pt(0, 0), Bez(1, 2, 3, 3), Pt(4, 0));
+		bool b4 = Engine.QueryPoint(l4, 0.5, true, out var p4);
+		Assert.True(b4);
+		Assert.Equal(1.17298292, p4.X, 5);
+		Assert.Equal(1.49316019, p4.Y, 5);
+		var s4 = Engine.GetPoint(l4, 0.5, true);
+		Assert.NotNull(s4);
+		Assert.Equal(p4.X, s4.X);
+		Assert.Equal(p4.Y, s4.Y);
+
+		var l5 = Polyline(Pt(1, 0), Circ(0, 1), Pt(-1, 0), Circ(0, -1), Pt(1, 0));
+		bool b5 = Engine.QueryPoint(l5, 0.75, true, out var p5);
+		Assert.True(b5);
+		Assert.Equal(0.0, p5.X, 10);
+		Assert.Equal(-1.0, p5.Y, 10);
+		b5 = Engine.QueryPoint(l5, 0.125, true, out p5);
+		Assert.True(b5);
+		Assert.Equal(Math.Cos(Math.PI / 4), p5.X, 10);
+		Assert.Equal(Math.Sin(Math.PI / 4), p5.Y, 10);
+	}
+
+	[Fact]
 	public void CanGetCentroid()
 	{
 		// Centroid computation itself is tested in a CentroidTest.
@@ -312,6 +378,15 @@ public class ShapeEngineTest
 		Assert.Equal(2, parts2[0]);
 		Assert.Equal(0, parts2[1]);
 		Assert.Equal(3, parts2[2]);
+
+		// one part: (1,0) half circle through (0,1) to (-1,0) half circle through (0,-1) back to (1,0)
+		Collect([Pt(1,0), Circ(0,1), Pt(-1,0), Circ(0,-1), Pt(1,0)], out var xys3, out var curves3, out var parts3);
+		Assert.Equal(3, xys3.Count);
+		Assert.Equal(2, curves3.Count);
+		Assert.Equal(0, curves3[0].SegmentIndex);
+		Assert.IsType<CircularArcModifier>(curves3[0]);
+		Assert.Equal(1, curves3[1].SegmentIndex);
+		Assert.IsType<CircularArcModifier>(curves3[1]);
 	}
 
 	#region Test shape factory
@@ -442,6 +517,13 @@ public class ShapeEngineTest
 
 	private static Bezier Bez(double c1X, double c1Y, double c2X, double c2Y) => new(c1X, c1Y, c2X, c2Y);
 
+	private static Circular Circ(double interiorX, double interiorY)
+	{
+		double d1 = interiorX, d2 = interiorY;
+		int flags = 128; // the "DefinedIP" flag
+		return new Circular(d1, d2, flags);
+	}
+
 	private static void Collect(object?[] coords, out List<XY> xys, out List<SegmentModifier> curves, out List<int> parts)
 	{
 		if (coords is null)
@@ -491,6 +573,15 @@ public class ShapeEngineTest
 					throw new ArgumentException("Cannot have consecutive segment modifiers");
 				curves.Add(new CubicBezierModifier(segmentIndex, bezier.C1X, bezier.C1Y, bezier.C2X, bezier.C2Y));
 			}
+			else if (item is Circular circular)
+			{
+				int segmentIndex = xys.Count - 1;
+				if (segmentIndex < 0)
+					throw new ArgumentException("Cannot begin with a segment modifier");
+				if (curves.Count > 0 && segmentIndex == curves.Last().SegmentIndex)
+					throw new ArgumentException("Cannot have consecutive segment modifiers");
+				curves.Add(new CircularArcModifier(segmentIndex, circular.D1, circular.D2, circular.Flags));
+			}
 			else if (item is null)
 			{
 				if (x.HasValue) throw new ArgumentException("Coordinates must be in pairs of X and Y", nameof(coords));
@@ -509,6 +600,8 @@ public class ShapeEngineTest
 	}
 
 	private record Bezier(double C1X, double C1Y, double C2X, double C2Y);
+
+	private record Circular(double D1, double D2, int Flags);
 
 	#endregion
 }

@@ -77,6 +77,29 @@ public class CircularArcModifier : SegmentModifier
 		}
 	}
 
+	public override XY GetPoint(XY startXY, XY endXY, double distance, bool asRatio)
+	{
+		if (IsEmpty || startXY.IsEmpty || endXY.IsEmpty)
+		{
+			return new XY(double.NaN, double.NaN);
+		}
+
+		GetParameters(startXY, endXY, out var centerXY, out var radius, out var startAngle, out var sweepAngle, out _);
+
+		if (!asRatio)
+		{
+			var length = CircularArc.ArcLength(radius, sweepAngle);
+
+			distance /= length;
+		}
+
+		distance = Math.Clamp(distance, 0.0, 1.0);
+
+		var angle = startAngle + distance * sweepAngle;
+		var dir = new XY(Math.Cos(angle), Math.Sin(angle));
+		return centerXY + dir * radius;
+	}
+
 	public override double GetLength(XY startXY, XY endXY)
 	{
 		if (IsEmpty)

@@ -422,6 +422,52 @@ public class ShapeEngine : IShapeEngine
 
 	#endregion
 
+	public PointShape GetPoint(PolylineShape polyline, double distanceAlong, bool asRatio)
+	{
+		QueryPoint(polyline, distanceAlong, asRatio, out var point);
+		return new PointShape(point.X, point.Y);
+	}
+
+	public bool QueryPoint(PolylineShape? polyline, double distanceAlong, bool asRatio, out XY point)
+	{
+		if (polyline is null || polyline.IsEmpty)
+		{
+			point = XY.Empty;
+			return false;
+		}
+
+		if (distanceAlong <= 0)
+		{
+			point = polyline.CoordsXY[0];
+			return false;
+		}
+
+		if (asRatio)
+		{
+			var length = GetLength(polyline);
+			distanceAlong *= length;
+			asRatio = false;
+		}
+
+		foreach (var segment in GetSegments(polyline))
+		{
+			var segmentLength = segment.GetLength();
+			if (segmentLength < distanceAlong)
+			{
+				distanceAlong -= segmentLength;
+			}
+			else
+			{
+				segment.QueryPoint(distanceAlong, asRatio, out point);
+				return true;
+			}
+		}
+
+		int count = polyline.CoordsXY.Count;
+		point = count > 0 ? polyline.CoordsXY[count-1] : XY.Empty;
+		return false;
+	}
+
 	private static double Mean(double[] data)
 	{ // Knuth's TAOCP, also described in https://dassencio.org/68
 		double mean = 0.0;
@@ -528,6 +574,45 @@ public class ShapeEngine : IShapeEngine
 
 			// No modifier means straight line:
 			return XY.Distance(StartXY, EndXY);
+		}
+
+		public void QueryPoint(double distance, bool asRatio, out XY point)
+		{
+			if (StartXY.IsEmpty || EndXY.IsEmpty)
+			{
+				point = XY.Empty;
+				return;
+			}
+
+			if (Modifier is not null)
+			{
+				point = Modifier.GetPoint(StartXY, EndXY, distance, asRatio);
+				return;
+			}
+
+			// No modifier means straight line:
+			QueryPoint(StartXY, EndXY, distance, asRatio, out point);
+		}
+
+		private static void QueryPoint(XY startXY, XY endXY, double distance, bool asRatio, out XY point)
+		{
+			var d = endXY - startXY;
+
+			if (!asRatio)
+			{
+				var length = Math.Sqrt(d.X * d.X + d.Y * d.Y);
+
+				if (length <= 0.0) // start == end
+				{
+					point = startXY;
+					return;
+				}
+
+				distance /= length;
+			}
+
+			distance = Math.Clamp(distance, 0.0, 1.0);
+			point = startXY + distance * d;
 		}
 	}
 
