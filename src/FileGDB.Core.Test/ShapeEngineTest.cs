@@ -305,6 +305,74 @@ public class ShapeEngineTest
 		Assert.Equal(4, multiBox.YMax);
 		Assert.False(multiBox.IsEmpty);
 	}
+	
+	[Fact]
+	public void CanGetBoundary()
+	{
+		// The boundary of a point (and a multipoint) is empty:
+		var b1 = Engine.GetBoundary(Point(1, 2));
+		Assert.True(b1.IsEmpty);
+		Assert.IsType<NullShape>(b1);
+		var b2 = Engine.GetBoundary(Multipoint(1, 2, 3, 3, 3, 3, 4, 5));
+		Assert.True(b2.IsEmpty);
+		Assert.IsType<NullShape>(b2);
+
+		// The boundary of a polyline is the set of endpoints, with
+		// coincident points that occur an even number of times removed:
+		var b3 = Engine.GetBoundary(Polyline(0, 0, 1, 1, 2, 0));
+		Assert.False(b3.IsEmpty);
+		Assert.IsType<MultipointShape>(b3);
+		Assert.Equal(new XY(0, 0), b3.CoordsXY.First());
+		Assert.Equal(new XY(2,0), b3.CoordsXY.Last());
+		var b4 = Engine.GetBoundary(Polyline(0, 0, 0, 1, 1, 1, 1, 0, 0, 0)); // closed ring
+		Assert.True(b4.IsEmpty);
+		Assert.IsType<MultipointShape>(b4);
+		Assert.Equal(0, b4.NumPoints);
+		var b5 = Engine.GetBoundary(Polyline(0, 0, 1, 0, null, 0, 0, 0, 1, null, 0, 0, -1, 0)); // 3arm star
+		Assert.False(b5.IsEmpty);
+		Assert.IsType<MultipointShape>(b5);
+		Assert.Equal(4, b5.NumPoints);
+		var b6 = Engine.GetBoundary(Polyline(0, 0, 1, 0, null, 0, 0, 0, 1, null, 0, 0, -1, 0, null, 0, 0, 0, -1)); // 4arm star
+		Assert.False(b6.IsEmpty);
+		Assert.IsType<MultipointShape>(b6);
+		Assert.Equal(4, b6.NumPoints); // sic (even num of coincident points in center cancel out)
+
+		// The boundary of a polygon is the set of its (inner and outer) rings:
+		var b7 = Engine.GetBoundary(Polygon(
+			Pt(0, 0), Pt(9, 0), Pt(9, 9), Pt(0, 9), Pt(0, 0), null,
+			Pt(3, 3), Pt(3, 6), Pt(6, 6), Pt(6, 3), Pt(3, 3), null,
+			Pt(10,0), Pt(12,0), Pt(12,2), Pt(10,2), Pt(10,0))); // large square with a hole, small square besides
+		Assert.False(b7.IsEmpty);
+		Assert.IsType<PolylineShape>(b7);
+		Assert.Equal(3, b7.NumParts);
+
+		// The boundary of a box is a polyline with 5 points (closed ring):
+		var b8 = Engine.GetBoundary(new BoxShape(ShapeFlags.None, 0, 0, 1, 1));
+		Assert.False(b8.IsEmpty);
+		Assert.IsType<PolylineShape>(b8);
+		Assert.Equal(5, b8.NumPoints);
+		Assert.Equal(1, b8.NumParts);
+
+		// The boundary of empty geometries is empty (but of the proper type):
+		var b9 = Engine.GetBoundary(Shape.Null);
+		Assert.True(b9.IsEmpty);
+		Assert.IsType<NullShape>(b9);
+		b9 = Engine.GetBoundary(Point());
+		Assert.True(b9.IsEmpty);
+		Assert.IsType<NullShape>(b9);
+		b9 = Engine.GetBoundary(Multipoint());
+		Assert.True(b9.IsEmpty);
+		Assert.IsType<NullShape>(b9);
+		b9 = Engine.GetBoundary(Polyline());
+		Assert.True(b9.IsEmpty);
+		Assert.IsType<MultipointShape>(b9);
+		b9 = Engine.GetBoundary(Polygon());
+		Assert.True(b9.IsEmpty);
+		Assert.IsType<PolylineShape>(b9);
+
+		// The boundary of null is null (and not an error):
+		Assert.Null(Engine.GetBoundary((Shape)null!));
+	}
 
 	[Fact]
 	public void SelfCheckCanCollect()
@@ -380,7 +448,7 @@ public class ShapeEngineTest
 		Assert.Equal(3, parts2[2]);
 
 		// one part: (1,0) half circle through (0,1) to (-1,0) half circle through (0,-1) back to (1,0)
-		Collect([Pt(1,0), Circ(0,1), Pt(-1,0), Circ(0,-1), Pt(1,0)], out var xys3, out var curves3, out var parts3);
+		Collect([Pt(1,0), Circ(0,1), Pt(-1,0), Circ(0,-1), Pt(1,0)], out var xys3, out var curves3, out _);
 		Assert.Equal(3, xys3.Count);
 		Assert.Equal(2, curves3.Count);
 		Assert.Equal(0, curves3[0].SegmentIndex);
@@ -466,6 +534,13 @@ public class ShapeEngineTest
 		Collect(coords, out var xys, out var parts);
 
 		return new PolygonShape(ShapeFlags.None, xys, partVertexCounts: parts);
+	}
+
+	private static PolygonShape Polygon(params object?[] coords)
+	{
+		Collect(coords, out var xys, out var curves, out var parts);
+
+		return new PolygonShape(ShapeFlags.None, xys, null, null, null, parts, curves);
 	}
 
 	private static double NewPart => double.NaN;

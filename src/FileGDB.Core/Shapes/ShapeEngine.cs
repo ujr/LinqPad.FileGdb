@@ -151,6 +151,8 @@ public class ShapeEngine : IShapeEngine
 	{
 		if (shape is null)
 			return null!;
+		if (shape is NullShape)
+			return Shape.Null;
 		if (shape is PointShape)
 			return Shape.Null;
 		if (shape is MultipointShape)

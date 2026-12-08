@@ -42,7 +42,7 @@ renamed to just **.NET** (and the version jumped from 3.1 to 5).
 |.NET 8 |Nov 2023|Yes|Nov 2026    | 3 years |
 |.NET 9 |Nov 2024|No |Nov 2026    | 2 years |
 |.NET 10|Nov 2025|Yes|Nov 2028    | 3 years |
-|.NET 11|Nov 2026| ? |Nov 2028?   | ?       |
+|.NET 11|Nov 2026|No |Nov 2028    | 2 years |
 |.NET 12|Nov 2027| ? |Nov 2023?   | ?       |
 
 LTS = Long Term Support, apparently 3 years
