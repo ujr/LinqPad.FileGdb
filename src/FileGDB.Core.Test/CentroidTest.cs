@@ -53,18 +53,27 @@ public class CentroidTest
 
 		// Zero-length line still counts as a point:
 
-		XY c4 = Centroid.Begin.AddLine(Pt(2, 2), Pt(2, 2)).Result;
+		XY c4 = Centroid.Begin.AddLine(Pt(2, 3), Pt(2, 3)).Result;
 		Assert.Equal(2.0, c4.X);
-		Assert.Equal(2.0, c4.Y);
+		Assert.Equal(3.0, c4.Y);
+
+		XY c5 = Centroid.Begin.AddLine(Pts(2, 3, 2, 3)).Result;
+		Assert.Equal(2.0, c5.X);
+		Assert.Equal(3.0, c5.Y);
 
 		// Added points have no effect if line exists:
 
-		XY c5 = Centroid.Begin
+		XY c6 = Centroid.Begin
 			.AddLine(Pt(0, 0), Pt(4, 2))
 			.AddPoint(Pt(10, 10))
 			.Result;
-		Assert.Equal(2.0, c5.X);
-		Assert.Equal(1.0, c5.Y);
+		Assert.Equal(2.0, c6.X);
+		Assert.Equal(1.0, c6.Y);
+
+		// Empty line (no vertices) has no centroid:
+
+		XY c7 = Centroid.Begin.AddLine(Pts()).Result;
+		Assert.True(c7.IsEmpty);
 	}
 
 	[Fact]
@@ -209,6 +218,14 @@ public class CentroidTest
 			.Result;
 		Assert.Equal(0.5, c9.X);
 		Assert.Equal(0.5, c9.Y);
+
+		// Explicitly closed polygon (the ones above were implicitly closed):
+
+		XY c10 = Centroid.Begin // unit square, explicitly closed (5 points)
+			.AddPolygon(Pts(0, 0, 1, 0, 1, 1, 0, 1, 0, 0))
+			.Result;
+		Assert.Equal(0.5, c10.X);
+		Assert.Equal(0.5, c10.Y);
 	}
 
 	[Fact]

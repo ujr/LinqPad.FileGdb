@@ -93,21 +93,25 @@ public class Centroid
 		return this;
 	}
 
-	public Centroid AddLine(IList<XY> vertices)
+	public Centroid AddLine(IEnumerable<XY> vertices)
 	{
 		if (vertices is null)
 			throw new ArgumentNullException(nameof(vertices));
 
-		int count = vertices.Count;
-		if (count <= 0) return this; // empty
+		using var enumerator = vertices.GetEnumerator();
 
-		var p1 = vertices[0];
+		if (!enumerator.MoveNext())
+		{
+			return this; // empty
+		}
+
+		var p1 = enumerator.Current;
 		CompSum lineLength = 0.0;
 
-		for (int i = 1; i < count; i++)
+		while (enumerator.MoveNext())
 		{
 			var p0 = p1;
-			p1 = vertices[i];
+			p1 = enumerator.Current;
 			var segmentLength = XY.Distance(p0, p1);
 
 			if (segmentLength > 0)
@@ -126,11 +130,50 @@ public class Centroid
 		else
 		{
 			// degenerate line still counts as a point:
-			AddPoint(vertices[0]);
+			AddPoint(p1);
 		}
 
 		return this;
 	}
+
+	//public Centroid AddLine(IList<XY> vertices)
+	//{
+	//	if (vertices is null)
+	//		throw new ArgumentNullException(nameof(vertices));
+	//
+	//	int count = vertices.Count;
+	//	if (count <= 0) return this; // empty
+	//
+	//	var p1 = vertices[0];
+	//	CompSum lineLength = 0.0;
+	//
+	//	for (int i = 1; i < count; i++)
+	//	{
+	//		var p0 = p1;
+	//		p1 = vertices[i];
+	//		var segmentLength = XY.Distance(p0, p1);
+	//
+	//		if (segmentLength > 0)
+	//		{
+	//			var mid = 0.5 * (p0 + p1);
+	//			_lineSumX += segmentLength * mid.X;
+	//			_lineSumY += segmentLength * mid.Y;
+	//			lineLength += segmentLength;
+	//		}
+	//	}
+	//
+	//	if (lineLength > 0)
+	//	{
+	//		_lineLength += lineLength;
+	//	}
+	//	else
+	//	{
+	//		// degenerate line still counts as a point:
+	//		AddPoint(vertices[0]);
+	//	}
+	//
+	//	return this;
+	//}
 
 	public Centroid AddTriangle(XY p0, XY p1, XY p2, bool? isHole = null)
 	{
@@ -180,31 +223,43 @@ public class Centroid
 		return this;
 	}
 
-	public Centroid AddPolygon(IList<XY> vertices, bool? isHole = null)
+	public Centroid AddPolygon(IEnumerable<XY> vertices, bool? isHole = null)
 	{
 		if (vertices is null)
 			throw new ArgumentNullException(nameof(vertices));
 
-		int count = vertices.Count;
+		using var enumerator = vertices.GetEnumerator();
 
-		if (count > 1 && vertices[0] == vertices[count - 1])
+		if (!enumerator.MoveNext())
 		{
-			count -= 1; // vN==v0 (closed polygon)
+			return this; // empty
 		}
 
 		CompSum area2 = 0.0;
 		CompSum cx3 = 0.0;
 		CompSum cy3 = 0.0;
 
-		for (int i = 0; i < count; i++)
+		double a2;
+		var first = enumerator.Current;
+		var p0 = first;
+
+		while (enumerator.MoveNext())
 		{
-			var p0 = vertices[i];
-			var p1 = vertices[(i + 1) % count];
-			var a2 = p0.X * p1.Y - p0.Y * p1.X;
+			var p1 = enumerator.Current;
+			a2 = p0.X * p1.Y - p0.Y * p1.X;
 			area2 += a2;
 			cx3 += (p0.X + p1.X) * a2;
 			cy3 += (p0.Y + p1.Y) * a2;
+			AddLine(p0, p1);
+			p0 = p1;
 		}
+
+		// Implicit closing edge (no-op if already explicitly closed):
+		a2 = p0.X * first.Y - p0.Y * first.X;
+		area2 += a2;
+		cx3 += (p0.X + first.X) * a2;
+		cy3 += (p0.Y + first.Y) * a2;
+		AddLine(p0, first);
 
 		if (isHole.HasValue)
 		{
@@ -222,18 +277,66 @@ public class Centroid
 		_polySum3X += cx3;
 		_polySum3Y += cy3;
 
-		// Even if degenerate, polygon may still contribute as a line:
-
-		AddLine(vertices);
-
-		if (count == vertices.Count)
-		{
-			// not closed: add the implicit closing segment:
-			AddLine(vertices[count - 1], vertices[0]);
-		}
+		// A degenerate polygon may still contribute as a line or
+		// as a point; this is handled by the AddLine() calls above.
 
 		return this;
 	}
+
+	//public Centroid AddPolygon(IList<XY> vertices, bool? isHole = null)
+	//{
+	//	if (vertices is null)
+	//		throw new ArgumentNullException(nameof(vertices));
+	//
+	//	int count = vertices.Count;
+	//
+	//	if (count > 1 && vertices[0] == vertices[count - 1])
+	//	{
+	//		count -= 1; // vN==v0 (closed polygon)
+	//	}
+	//
+	//	CompSum area2 = 0.0;
+	//	CompSum cx3 = 0.0;
+	//	CompSum cy3 = 0.0;
+	//
+	//	for (int i = 0; i < count; i++)
+	//	{
+	//		var p0 = vertices[i];
+	//		var p1 = vertices[(i + 1) % count];
+	//		var a2 = p0.X * p1.Y - p0.Y * p1.X;
+	//		area2 += a2;
+	//		cx3 += (p0.X + p1.X) * a2;
+	//		cy3 += (p0.Y + p1.Y) * a2;
+	//	}
+	//
+	//	if (isHole.HasValue)
+	//	{
+	//		// isHole: null use orientation, true assume hole, false assume shell
+	//
+	//		if ((isHole == true && area2 > 0) || (isHole == false && area2 < 0))
+	//		{
+	//			area2 *= -1;
+	//			cx3 *= -1;
+	//			cy3 *= -1;
+	//		}
+	//	}
+	//
+	//	_polyArea2 += area2;
+	//	_polySum3X += cx3;
+	//	_polySum3Y += cy3;
+	//
+	//	// Even if degenerate, polygon may still contribute as a line:
+	//
+	//	AddLine(vertices);
+	//
+	//	if (count == vertices.Count)
+	//	{
+	//		// not closed: add the implicit closing segment:
+	//		AddLine(vertices[count - 1], vertices[0]);
+	//	}
+	//
+	//	return this;
+	//}
 
 	public XY Result
 	{

@@ -301,7 +301,7 @@ public class ShapeEngine : IShapeEngine
 			}
 			else
 			{
-				centroid.AddLine(new ImmutableList<XY>(polyline.CoordsXY));
+				centroid.AddLine(polyline.CoordsXY);
 			}
 
 			return centroid.GetCentroid(out cx, out cy);
@@ -313,7 +313,7 @@ public class ShapeEngine : IShapeEngine
 
 			foreach (var part in polygon.Parts)
 			{
-				centroid.AddPolygon(new ImmutableList<XY>(part.CoordsXY));
+				centroid.AddPolygon(part.CoordsXY);
 			}
 
 			return centroid.GetCentroid(out cx, out cy);
@@ -615,86 +615,6 @@ public class ShapeEngine : IShapeEngine
 
 			distance = Math.Clamp(distance, 0.0, 1.0);
 			point = startXY + distance * d;
-		}
-	}
-
-	private class ImmutableList<T> : IList<T>, IReadOnlyList<T>
-	{
-		private readonly IReadOnlyList<T> _inner;
-
-		public ImmutableList(IReadOnlyList<T> inner)
-		{
-			_inner = inner ?? throw new ArgumentNullException(nameof(inner));
-		}
-
-		//public ImmutableList(IList<T> inner)
-		//{
-		//	_inner = new Wrapper<T>(inner);
-		//}
-
-		IEnumerator IEnumerable.GetEnumerator()
-		{
-			return GetEnumerator();
-		}
-
-		public IEnumerator<T> GetEnumerator()
-		{
-			return _inner.GetEnumerator();
-		}
-
-		public void Add(T item)
-		{
-			throw Immutable();
-		}
-
-		public void Clear()
-		{
-			throw Immutable();
-		}
-
-		public bool Contains(T item)
-		{
-			return _inner.Contains(item);
-		}
-
-		public void CopyTo(T[] array, int arrayIndex)
-		{
-			throw new NotImplementedException();
-		}
-
-		public bool Remove(T item)
-		{
-			throw Immutable();
-		}
-
-		public int Count => _inner.Count;
-
-		public bool IsReadOnly => true;
-
-		public int IndexOf(T item)
-		{
-			throw new NotImplementedException();
-		}
-
-		public void Insert(int index, T item)
-		{
-			throw Immutable();
-		}
-
-		public void RemoveAt(int index)
-		{
-			throw Immutable();
-		}
-
-		public T this[int index]
-		{
-			get => _inner[index];
-			set => throw Immutable();
-		}
-
-		private static InvalidOperationException Immutable()
-		{
-			return new InvalidOperationException("Immutable list");
 		}
 	}
 
