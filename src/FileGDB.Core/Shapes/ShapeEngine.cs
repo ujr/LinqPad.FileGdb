@@ -253,12 +253,20 @@ public class ShapeEngine : IShapeEngine
 		return new PointShape(cx, cy);
 	}
 
-	public bool QueryCentroid(Shape? shape, out double cx, out double cy)
+	public bool QueryCentroid(Shape? shape, out XY centroid)
 	{
-		cx = cy = double.NaN;
+		var ok = QueryCentroid(shape, out var cx, out var cy);
+		centroid = new XY(cx, cy);
+		return ok;
+	}
 
-		if (shape is null) return false;
-		if (shape.IsEmpty) return false;
+	private static bool QueryCentroid(Shape? shape, out double cx, out double cy)
+	{
+		if (shape is null || shape.IsEmpty)
+		{
+			cx = cy = double.NaN;
+			return false;
+		}
 
 		if (shape is PointShape point)
 		{
@@ -424,13 +432,15 @@ public class ShapeEngine : IShapeEngine
 
 	#endregion
 
-	public PointShape GetPoint(PolylineShape polyline, double distanceAlong, bool asRatio)
+	#region Point Along
+
+	public PointShape GetPointAlong(PolylineShape polyline, double distance, bool asRatio)
 	{
-		QueryPoint(polyline, distanceAlong, asRatio, out var point);
+		QueryPointAlong(polyline, distance, asRatio, out var point);
 		return new PointShape(point.X, point.Y);
 	}
 
-	public bool QueryPoint(PolylineShape? polyline, double distanceAlong, bool asRatio, out XY point)
+	public bool QueryPointAlong(PolylineShape? polyline, double distance, bool asRatio, out XY point)
 	{
 		if (polyline is null || polyline.IsEmpty)
 		{
@@ -438,7 +448,7 @@ public class ShapeEngine : IShapeEngine
 			return false;
 		}
 
-		if (distanceAlong <= 0)
+		if (distance <= 0)
 		{
 			point = polyline.CoordsXY[0];
 			return false;
@@ -447,20 +457,20 @@ public class ShapeEngine : IShapeEngine
 		if (asRatio)
 		{
 			var length = GetLength(polyline);
-			distanceAlong *= length;
+			distance *= length;
 			asRatio = false;
 		}
 
 		foreach (var segment in GetSegments(polyline))
 		{
 			var segmentLength = segment.GetLength();
-			if (segmentLength < distanceAlong)
+			if (segmentLength < distance)
 			{
-				distanceAlong -= segmentLength;
+				distance -= segmentLength;
 			}
 			else
 			{
-				segment.QueryPoint(distanceAlong, asRatio, out point);
+				point = segment.GetPointAlong(distance, asRatio);
 				return true;
 			}
 		}
@@ -469,6 +479,8 @@ public class ShapeEngine : IShapeEngine
 		point = count > 0 ? polyline.CoordsXY[count-1] : XY.Empty;
 		return false;
 	}
+
+	#endregion
 
 	private static double Mean(double[] data)
 	{ // Knuth's TAOCP, also described in https://dassencio.org/68
@@ -578,25 +590,23 @@ public class ShapeEngine : IShapeEngine
 			return XY.Distance(StartXY, EndXY);
 		}
 
-		public void QueryPoint(double distance, bool asRatio, out XY point)
+		public XY GetPointAlong(double distance, bool asRatio)
 		{
 			if (StartXY.IsEmpty || EndXY.IsEmpty)
 			{
-				point = XY.Empty;
-				return;
+				return XY.Empty;
 			}
 
 			if (Modifier is not null)
 			{
-				point = Modifier.GetPoint(StartXY, EndXY, distance, asRatio);
-				return;
+				return Modifier.GetPoint(StartXY, EndXY, distance, asRatio);
 			}
 
 			// No modifier means straight line:
-			QueryPoint(StartXY, EndXY, distance, asRatio, out point);
+			return GetPointAlong(StartXY, EndXY, distance, asRatio);
 		}
 
-		private static void QueryPoint(XY startXY, XY endXY, double distance, bool asRatio, out XY point)
+		private static XY GetPointAlong(XY startXY, XY endXY, double distance, bool asRatio)
 		{
 			var d = endXY - startXY;
 
@@ -606,15 +616,14 @@ public class ShapeEngine : IShapeEngine
 
 				if (length <= 0.0) // start == end
 				{
-					point = startXY;
-					return;
+					return startXY;
 				}
 
 				distance /= length;
 			}
 
 			distance = Math.Clamp(distance, 0.0, 1.0);
-			point = startXY + distance * d;
+			return startXY + distance * d;
 		}
 	}
 

@@ -11,7 +11,7 @@ public interface IShapeEngine
 	/// <summary>Compute the centroid of the given shape</summary>
 	/// <returns>True if centroid was computed, false if shape has
 	/// no centroid (e.g. because it is empty)</returns>
-	bool QueryCentroid(Shape shape, out double cx, out double cy);
+	bool QueryCentroid(Shape shape, out XY centroid);
 
 	/// <summary>Compute the centroid of the given shape</summary>
 	/// <returns>The centroid of the given shape, or an empty point
@@ -37,6 +37,20 @@ public interface IShapeEngine
 	PolylineShape GetBoundary(PolygonShape polygon);
 	MultipointShape GetBoundary(PolylineShape polyline);
 
-	PointShape GetPoint(PolylineShape polyline, double distanceAlong, bool asRatio);
-	bool QueryPoint(PolylineShape polyline, double distanceAlong, bool asRatio, out XY point);
+	/// <summary>Compute the point some distance along a polyline</summary>
+	/// <remarks>No extrapolation: if the given distance is before or after
+	/// the polyline, the result will be at its start or end point. The
+	/// given distance is either a ratio of the total length, or in the
+	/// same units as the polyline's coordinates.</remarks>
+	/// <returns>A new point shape</returns>
+	PointShape GetPointAlong(PolylineShape polyline, double distance, bool asRatio);
+
+	/// <summary>Compute the point some distance along a polyline</summary>
+	/// <remarks>No extrapolation: if the given distance is before or after
+	/// the polyline, the queried point will be at its start or end point.
+	/// The given distance is either a ratio of the total length, or in the
+	/// same units as the polyline's coordinates.</remarks>
+	/// <returns>True if the given distance is on the polyline, false if
+	/// it is beyond</returns>
+	bool QueryPointAlong(PolylineShape polyline, double distance, bool asRatio, out XY point);
 }

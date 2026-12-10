@@ -83,64 +83,64 @@ public class ShapeEngineTest
 	[Fact]
 	public void CanQueryPoint()
 	{
-		bool b0 = Engine.QueryPoint(null!, 0.5, true, out var p0);
+		bool b0 = Engine.QueryPointAlong(null!, 0.5, true, out var p0);
 		Assert.False(b0);
 		Assert.True(double.IsNaN(p0.X));
 		Assert.True(double.IsNaN(p0.Y));
 
 		var l1 = Polyline();
-		bool b1 = Engine.QueryPoint(l1, 0.5, true, out var p1);
+		bool b1 = Engine.QueryPointAlong(l1, 0.5, true, out var p1);
 		Assert.False(b1);
 		Assert.True(double.IsNaN(p1.X));
 		Assert.True(double.IsNaN(p1.Y));
 
 		var l2 = Polyline(0, 0, 1, 1, 2, 0);
-		bool b2 = Engine.QueryPoint(l2, 0.75, true, out var p2);
+		bool b2 = Engine.QueryPointAlong(l2, 0.75, true, out var p2);
 		Assert.True(b2);
 		Assert.Equal(1.5, p2.X, 10);
 		Assert.Equal(0.5, p2.Y, 10);
 		// distance before/after polyline
-		b2 = Engine.QueryPoint(l2, -0.1, true, out p2);
+		b2 = Engine.QueryPointAlong(l2, -0.1, true, out p2);
 		Assert.False(b2);
 		Assert.Equal(l2.CoordsXY.First(), p2);
-		b2 = Engine.QueryPoint(l2, -0.1, false, out p2);
+		b2 = Engine.QueryPointAlong(l2, -0.1, false, out p2);
 		Assert.False(b2);
 		Assert.Equal(l2.CoordsXY.First(), p2);
-		b2 = Engine.QueryPoint(l2, 1.1, true, out p2);
+		b2 = Engine.QueryPointAlong(l2, 1.1, true, out p2);
 		Assert.False(b2);
 		Assert.Equal(l2.CoordsXY.Last(), p2);
-		b2 = Engine.QueryPoint(l2, 3.0, false, out p2);
+		b2 = Engine.QueryPointAlong(l2, 3.0, false, out p2);
 		Assert.False(b2);
 		Assert.Equal(l2.CoordsXY.Last(), p2);
 
 		// Polyline consisting of one Bezier segment
 		var l3 = Polyline(Pt(0, 0), Bez(1, 2, 3, 3), Pt(4, 0));
-		bool b3 = Engine.QueryPoint(l3, 0.5, true, out var p3);
+		bool b3 = Engine.QueryPointAlong(l3, 0.5, true, out var p3);
 		Assert.True(b3);
 		Assert.Equal(2.07954622, p3.X, 5);
 		Assert.Equal(1.88589876, p3.Y, 5);
-		var s3 = Engine.GetPoint(l3, 0.5, true);
+		var s3 = Engine.GetPointAlong(l3, 0.5, true);
 		Assert.NotNull(s3);
 		Assert.Equal(p3.X, s3.X);
 		Assert.Equal(p3.Y, s3.Y);
 
 		// Polyline with Bezier segment in 2nd part
 		var l4 = Polyline(Pt(0, -1), Pt(0, +1), null, Pt(0, 0), Bez(1, 2, 3, 3), Pt(4, 0));
-		bool b4 = Engine.QueryPoint(l4, 0.5, true, out var p4);
+		bool b4 = Engine.QueryPointAlong(l4, 0.5, true, out var p4);
 		Assert.True(b4);
 		Assert.Equal(1.17298292, p4.X, 5);
 		Assert.Equal(1.49316019, p4.Y, 5);
-		var s4 = Engine.GetPoint(l4, 0.5, true);
+		var s4 = Engine.GetPointAlong(l4, 0.5, true);
 		Assert.NotNull(s4);
 		Assert.Equal(p4.X, s4.X);
 		Assert.Equal(p4.Y, s4.Y);
 
 		var l5 = Polyline(Pt(1, 0), Circ(0, 1), Pt(-1, 0), Circ(0, -1), Pt(1, 0));
-		bool b5 = Engine.QueryPoint(l5, 0.75, true, out var p5);
+		bool b5 = Engine.QueryPointAlong(l5, 0.75, true, out var p5);
 		Assert.True(b5);
 		Assert.Equal(0.0, p5.X, 10);
 		Assert.Equal(-1.0, p5.Y, 10);
-		b5 = Engine.QueryPoint(l5, 0.125, true, out p5);
+		b5 = Engine.QueryPointAlong(l5, 0.125, true, out p5);
 		Assert.True(b5);
 		Assert.Equal(Math.Cos(Math.PI / 4), p5.X, 10);
 		Assert.Equal(Math.Sin(Math.PI / 4), p5.Y, 10);
